@@ -59,3 +59,10 @@ module imports code, all from the standard library.
 | Document and check the seven-point report | 3 | 490 | 0 | 0 |
 | Check local guide images and links | 4 | 490 | 0 | 0 |
 | Share installation steps across project and user scopes | 5 | 490 | 0 | 0 |
+
+## Review against e488ff9
+
+The manifest, command and skill are byte-identical. The diff covers the README,
+offline checks and this report. With the checkout staged locally, both installation
+variants copied identical skill and command bytes on first and repeat runs in
+temporary directories. No installed agent or upstream repository was changed.
