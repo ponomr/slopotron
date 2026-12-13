@@ -17,3 +17,12 @@ class PackageTests(unittest.TestCase):
         self.assertIn("name: slopotron", SKILL.split("---", 2)[1].splitlines())
         self.assertIn("`slopotron`", COMMAND)
         self.assertEqual(COMMAND.splitlines().count("$ARGUMENTS"), 1)
+
+    def test_modes(self):
+        self.assertIn("**Fix** (default)", SKILL)
+        self.assertIn("**Fix** (по умолчанию)", README)
+        for text in (COMMAND, SKILL, README):
+            self.assertIn("«только флаги»", text)
+            self.assertIn("«detect»", text)
+            self.assertIn("Detect", text)
+            self.assertIn("Fix", text)
