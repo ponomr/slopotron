@@ -26,3 +26,11 @@ class PackageTests(unittest.TestCase):
             self.assertIn("«detect»", text)
             self.assertIn("Detect", text)
             self.assertIn("Fix", text)
+
+    def test_report(self):
+        report = SKILL.split("## Формат вывода", 1)[1].split("```", 2)[1]
+        self.assertIn("| # | Серьёзность | Категория | Нарушение | Цитата | Правка |", report)
+        self.assertIn("только в Fix-режиме", report)
+        checklist = SKILL.split("### Живой текст (минимум 5/7)", 1)[1].split("---", 1)[0]
+        self.assertEqual(checklist.count("- [ ]"), 7)
+        self.assertIn("X/7", report)
