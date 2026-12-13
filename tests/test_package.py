@@ -43,3 +43,9 @@ class PackageTests(unittest.TestCase):
         for path in ("LICENSE", ".claude/skills/slopotron/SKILL.md"):
             self.assertIn(f"]({path})", README)
             self.assertTrue((ROOT / path).is_file())
+
+    def test_install_sources(self):
+        install = README.split("## Установка", 1)[1].split("## Использование", 1)[0]
+        for path in (".claude/skills/slopotron", ".claude/commands/slopotron.md"):
+            self.assertIn("slopotron/" + path, install)
+            self.assertTrue((ROOT / path).exists())

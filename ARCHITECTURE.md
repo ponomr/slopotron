@@ -58,3 +58,4 @@ module imports code, all from the standard library.
 | Align the Detect example with the skill | 2 | 490 | 0 | 0 |
 | Document and check the seven-point report | 3 | 490 | 0 | 0 |
 | Check local guide images and links | 4 | 490 | 0 | 0 |
+| Share installation steps across project and user scopes | 5 | 490 | 0 | 0 |

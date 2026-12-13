@@ -132,20 +132,32 @@ DeepSeek V4.1, Qwen 3.8 Max, GLM-5.3. Каждая модель писала д�
 
 ## Установка
 
-Скил — это два файла в папке `.claude/`. Скопируйте их в свой проект **или**
-в глобальную папку Claude Code (`~/.claude/`), чтобы скил был доступен везде.
+Скачайте репозиторий один раз. Для установки в проект откройте терминал
+в корне этого проекта.
 
-**В конкретный проект:**
 ```bash
 git clone https://github.com/beaverbeard/slopotron.git
-cp -r slopotron/.claude/skills/slopotron      .claude/skills/
-cp    slopotron/.claude/commands/slopotron.md .claude/commands/
 ```
 
-**Глобально (во все проекты):**
+Выберите папку назначения. Для текущего проекта выполните
+
 ```bash
-cp -r slopotron/.claude/skills/slopotron      ~/.claude/skills/
-cp    slopotron/.claude/commands/slopotron.md ~/.claude/commands/
+target=".claude"
+```
+
+Для всех проектов выберите глобальную папку
+
+```bash
+target="$HOME/.claude"
+```
+
+В том же терминале скопируйте скил и команду. Если вы уже меняли их
+локально, сначала сохраните свои правки.
+
+```bash
+mkdir -p "${target:?}/skills" "$target/commands"
+cp -r slopotron/.claude/skills/slopotron "$target/skills/"
+cp slopotron/.claude/commands/slopotron.md "$target/commands/"
 ```
 
 Перезапустите Claude Code — скил «Слопотрон» (`slopotron`) и команда `/slopotron` появятся в списке.
