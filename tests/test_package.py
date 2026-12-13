@@ -34,3 +34,12 @@ class PackageTests(unittest.TestCase):
         checklist = SKILL.split("### Живой текст (минимум 5/7)", 1)[1].split("---", 1)[0]
         self.assertEqual(checklist.count("- [ ]"), 7)
         self.assertIn("X/7", report)
+
+    def test_readme_assets(self):
+        for image in ("banner", "hero", "demo"):
+            path = f"assets/{image}.jpg"
+            self.assertIn(f'src="{path}"', README)
+            self.assertTrue((ROOT / path).is_file())
+        for path in ("LICENSE", ".claude/skills/slopotron/SKILL.md"):
+            self.assertIn(f"]({path})", README)
+            self.assertTrue((ROOT / path).is_file())

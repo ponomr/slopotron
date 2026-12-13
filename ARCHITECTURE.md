@@ -57,3 +57,4 @@ module imports code, all from the standard library.
 | Check plugin discovery and command forwarding | 1 | 490 | 0 | 0 |
 | Align the Detect example with the skill | 2 | 490 | 0 | 0 |
 | Document and check the seven-point report | 3 | 490 | 0 | 0 |
+| Check local guide images and links | 4 | 490 | 0 | 0 |
