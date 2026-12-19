@@ -113,7 +113,7 @@ def scan(text, text_type="general", post=False):
     masked = mask_quotes("\n".join(line for _, line in lines))
     for (number, _), visible in zip(lines, masked.split("\n")):
         for kind, pattern in PATTERNS.items():
-            if (kind == "word" and text_type != "general") or (kind == "post" and not post):
+            if (kind == "word" and text_type in ("news", "academic", "legal")) or (kind == "post" and (not post or text_type == "interface")):
                 continue
             for m in pattern.finditer(visible):
                 if "\0" not in m[0]:
@@ -129,6 +129,6 @@ def scan(text, text_type="general", post=False):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--post", action="store_true")
-    parser.add_argument("--text-type", choices=["general", "news", "academic", "legal"], default="general")
+    parser.add_argument("--text-type", choices=["general", "news", "academic", "legal", "interface"], default="general")
     args = parser.parse_args()
     print(json.dumps(scan(sys.stdin.read(), args.text_type, args.post), ensure_ascii=False))

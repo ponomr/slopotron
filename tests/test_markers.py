@@ -74,6 +74,10 @@ class Inflections(unittest.TestCase):
         for kind in ("academic", "news", "legal"):
             self.assertEqual(check("Данная методика позволяет работать.", "--text-type", kind), [])
 
+    def test_interface_keeps_words_but_skips_post_layout(self):
+        self.assertEqual([h["match"] for h in check("- Данная кнопка", "--post", "--text-type", "interface")],
+                         ["Данная"])
+
     def test_overlapping_phrase_counts_once(self):
         self.assertEqual([h["match"] for h in check("Данные говорят о значительном росте.")],
                          ["Данные говорят", "значительном"])

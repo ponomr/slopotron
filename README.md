@@ -31,6 +31,10 @@
 > Убери из этого письма пустые вступления и шаблонную торжественность. Сохрани факты, просьбу, обращение к читателю и точные согласованные формулировки.
 
 
+### Проверить текст интерфейса
+
+Задайте `text_type: interface` для экрана, формы, лендинга или письма сервиса. Слопотрон учитывает назначение строки и сохраняет действия, продуктовые факты и устоявшиеся термины.
+
 ## Как установить?
 
 ### Для агентов
@@ -114,4 +118,4 @@ https://github.com/beaverbeard/redkollegiya
 
 При подключении проверьте доступные инструменты выбранного приложения. Английская страница содержит перевод документации.
 
-[SKILL.md](https://github.com/beaverbeard/slopotron/blob/f29df86f0868d787cefa2ee2f9781d0ef635aa0c/.claude/skills/slopotron/SKILL.md) · [MIT](https://github.com/beaverbeard/slopotron/blob/f29df86f0868d787cefa2ee2f9781d0ef635aa0c/LICENSE)
+[SKILL.md](.claude/skills/slopotron/SKILL.md) · [MIT](https://github.com/beaverbeard/slopotron/blob/f29df86f0868d787cefa2ee2f9781d0ef635aa0c/LICENSE)
