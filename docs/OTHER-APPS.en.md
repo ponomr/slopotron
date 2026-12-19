@@ -2,6 +2,8 @@
 
 This guide installs the selected skill. Setup depends on the app. The source location is `.claude/skills/slopotron/`. Keep instructions, scripts and resources together; verify paths and tool names when moving the skill.
 
+The [Slopotron ZIP](downloads/slopotron.zip) on this branch contains the ponomr fork. Keep references and scripts next to SKILL.md. The command below installs the original upstream version.
+
 ```text
 Install the Slopotron skill:
 https://github.com/beaverbeard/slopotron
