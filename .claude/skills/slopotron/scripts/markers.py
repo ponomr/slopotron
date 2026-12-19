@@ -11,6 +11,30 @@ def phrases(items):
     return rf"(?<!\w)(?:{choices})(?!\w)"
 
 
+# Common inflections of the checklist vocabulary, not arbitrary stem prefixes.
+# "Данные говорят" is already one phrase candidate.
+HARD_END = r"(?:ый|ой|ая|ое|ые|ого|ому|ым|ом|ую|ою|ых|ыми)"
+ACTIVE_END = r"(?:ий|ая|ее|ие|его|ему|им|ем|ую|ей|ею|их|ими)"
+WORD_FORMS = (
+    r"(?<!\w)(?!данные\s+говорят\b)(?:"
+    r"(?:данн|указанн|вышеупомянут|значительн|существенн|фундаментальн|беспрецедентн|"
+    r"уникальн|инновационн|революционн|бесшовн|ключев|передов)"
+    rf"{HARD_END}"
+    r"|явля(?:ться|юсь|ешься|ется|емся|етесь|ются|лся|лась|лось|лись|ясь|йтесь|йся)"
+    r"|(?:осуществля|обеспечива|позволя)(?:ть|ю|ешь|ет|ем|ете|ют|л[аои]?|й(?:те)?|я)"
+    r"|(?:способств|демонстрир|свидетельств)(?:овать|овал[аои]?|ую|уешь|ует|уем|уете|уют|уй(?:те)?|уя)"
+    rf"|явля(?:ющ|вш){ACTIVE_END}ся"
+    rf"|(?:осуществля|обеспечива|позволя)(?:ющ|вш){ACTIVE_END}"
+    rf"|(?:способств|демонстрир|свидетельств)(?:ующ|овавш){ACTIVE_END}"
+    rf"|(?:осуществляем|обеспечиваем|позволяем|демонстрируем){HARD_END}"
+    r"|ландшафт(?:а|у|ом|е|ы|ов|ам|ами|ах)?"
+    r"|левередж(?:а|у|ем|е|и|ей|ам|ами|ах)?"
+    r"|экосистем(?:а|ы|е|у|ой|ою|ам|ами|ах)?"
+    r"|синерги(?:я|и|ю|ей|ею|й|ям|ями|ях)"
+    r")(?!\w)"
+)
+
+
 RULES = {
     "unicode": r"[\u202f\ue200-\ue202]",
     "nbsp": r"\u00a0",
@@ -24,12 +48,7 @@ RULES = {
     "wrapper": r"</?think>|:::writing\{variant=|<\|(?:im_)?end\|>|\[MASK\]",
     "placeholder": r"\[(?:конкретные примеры|скриншот|ссылка|ваше имя|дата|источник:[^]\n]+)\]|https://example\.com\b",
     "entity": r"&(?:mdash|ndash|nbsp|thinsp|laquo|raquo|ldquo|rdquo);",
-    "word": phrases(
-        "является|данный|указанный|вышеупомянутый|осуществлять|обеспечивать|позволяет|способствует|"
-        "демонстрирует|свидетельствует|ключевой|значительный|существенный|фундаментальный|"
-        "беспрецедентный|ландшафт|экосистема|синергия|левередж|уникальный|инновационный|революционный|"
-        "передовой|бесшовный"
-    ),
+    "word": WORD_FORMS,
     "phrase": phrases(
         "важно отметить|следует учитывать|стоит подчеркнуть|в современном мире|не секрет, что|"
         "всем известно|подводя итог|таким образом можно сделать вывод|в заключение|"
@@ -43,11 +62,36 @@ RULES = {
     "post": r"^\s*(?:[-*•]\s+|#{2,}\s+|---\s*$)|\*\*[^*\n]+:\*\*",
 }
 PATTERNS = {key: re.compile(rule, re.I) for key, rule in RULES.items()}
-INLINE = re.compile(r'(?<!`)`+[^`\n]+`+|«[^»\n]+»|“[^”\n]+”|"[^"\n]+"')
+INLINE_CODE = re.compile(r'(?<!`)`+[^`\n]+`+')
+QUOTE_END = {'«': '»', '‘': '’', '„': '“', '“': '”', '"': '"'}
 
 
-def scan(text, text_type="general", post=False):
-    hits = []
+def mask_quotes(text):
+    # Record only completed spans. A stray opening quote must not hide the
+    # rest of the document. Skip inner spans when masking the outer one.
+    stack = []
+    spans = {}
+    escaped = False
+    for i, char in enumerate(text):
+        if escaped:
+            escaped = False
+        elif char == '\\':
+            escaped = True
+        elif stack and char == stack[-1][1]:
+            start, _ = stack.pop()
+            spans[start] = i
+        elif char in QUOTE_END:
+            stack.append((i, QUOTE_END[char]))
+    end = -1
+    output = []
+    for i, char in enumerate(text):
+        if i > end:
+            end = spans.get(i, -1)
+        output.append('\0' if i <= end and char != '\n' else char)
+    return ''.join(output)
+
+
+def prose_lines(text):
     fence = None
     for number, line in enumerate(text.splitlines(), 1):
         if fence:
@@ -60,7 +104,14 @@ def scan(text, text_type="general", post=False):
             continue
         if line.lstrip().startswith(">"):
             continue
-        visible = INLINE.sub(lambda m: "\0" * len(m[0]), line)
+        yield number, INLINE_CODE.sub(lambda m: "\0" * len(m[0]), line)
+
+
+def scan(text, text_type="general", post=False):
+    hits = []
+    lines = list(prose_lines(text))
+    masked = mask_quotes("\n".join(line for _, line in lines))
+    for (number, _), visible in zip(lines, masked.split("\n")):
         for kind, pattern in PATTERNS.items():
             if (kind == "word" and text_type != "general") or (kind == "post" and not post):
                 continue

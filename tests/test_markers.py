@@ -53,3 +53,49 @@ class Markers(unittest.TestCase):
             self.assertIn(path, core)
             full += (SKILL / path).read_text(encoding="utf-8")
         self.assertEqual(full.count("- [ ]"), 125)
+
+
+class Inflections(unittest.TestCase):
+    def test_paradigms_preserve_original_spelling(self):
+        forms = (
+            "Данная данные данного данную данными указанных вышеупомянутым "
+            "ключевая существенного значительными беспрецедентной передовую "
+            "инновационною уникальные революционным бесшовном фундаментальную "
+            "являются являлась являться являлись являюсь являемся является "
+            "осуществляют обеспечивали позволяют способствуете демонстрировал "
+            "являющийся являвшихся позволяющих обеспечивающий осуществляемый "
+            "демонстрируемого свидетельствующая способствовавшие "
+            "свидетельствуют ландшафтов экосистем экосистемами синергией левереджа"
+        )
+        self.assertEqual([h["match"] for h in check(forms)], forms.split())
+
+    def test_boundaries_and_register(self):
+        self.assertEqual(check("Переданные показания проявляются. Данные2, сверхключевая."), [])
+        for kind in ("academic", "news", "legal"):
+            self.assertEqual(check("Данная методика позволяет работать.", "--text-type", kind), [])
+
+    def test_overlapping_phrase_counts_once(self):
+        self.assertEqual([h["match"] for h in check("Данные говорят о значительном росте.")],
+                         ["Данные говорят", "значительном"])
+
+
+class MultilineQuotes(unittest.TestCase):
+    def test_pairs_preserve_coordinates(self):
+        for left, right in [('«', '»'), ('“', '”'), ('„', '“'), ('‘', '’'), ('"', '"')]:
+            with self.subTest(left=left):
+                text = f"Текст {left}данный\r\n\r\n[дата] является{right} oaicite"
+                self.assertEqual(check(text), [
+                    dict(kind="citation", line=3, column=18, match="oaicite")
+                ])
+
+    def test_nested_escaped_and_unclosed(self):
+        self.assertEqual(check('«Текст „данный“\n«важно отметить»\n[дата]»'), [])
+        self.assertEqual(check('"Текст \\"цитата\\"\n[дата]"'), [])
+        self.assertEqual([h["match"] for h in check("«Без конца\n[дата]")], ["[дата]"])
+
+    def test_code_cannot_end_a_quote(self):
+        text = "«начало\n```\n»\n```\nданной `»` [дата]»\nДанные"
+        self.assertEqual(check(text), [dict(kind="word", line=6, column=1, match="Данные")])
+
+    def test_quoted_occurrences_do_not_trigger_threshold(self):
+        self.assertEqual(check("Однако. " * 4 + "«Он сказал:\nОднако»"), [])
