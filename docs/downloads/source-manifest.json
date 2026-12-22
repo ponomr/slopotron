@@ -386,8 +386,8 @@
       "source": ".claude/skills/slopotron/SKILL.md",
       "public_commit": "c8efd0b7b56027631b797e8a7284014af677d3b2",
       "public_file_url": "https://github.com/ponomr/slopotron/blob/c8efd0b7b56027631b797e8a7284014af677d3b2/.claude/skills/slopotron/SKILL.md",
-      "safe_snapshot_sha256": "4699f6fcbd4eafd8f389055c7a71936166d5afbbcf298d5d8cc567b6b41f94c4",
-      "sha256": "4699f6fcbd4eafd8f389055c7a71936166d5afbbcf298d5d8cc567b6b41f94c4"
+      "safe_snapshot_sha256": "0565ba979ee4df08317650fc93d9eadb4efd975dd52e033db6b48783ac6544b4",
+      "sha256": "0565ba979ee4df08317650fc93d9eadb4efd975dd52e033db6b48783ac6544b4"
     },
     {
       "skill": "slopotron",
@@ -431,8 +431,8 @@
       "source": ".claude/skills/slopotron/references/calibration.md",
       "public_commit": "c8efd0b7b56027631b797e8a7284014af677d3b2",
       "public_file_url": "https://github.com/ponomr/slopotron/blob/c8efd0b7b56027631b797e8a7284014af677d3b2/.claude/skills/slopotron/references/calibration.md",
-      "safe_snapshot_sha256": "78ffaf6bea78faf6685157fc39a71bde0c0d89bbb552f3fcdd28976ecf586ae6",
-      "sha256": "78ffaf6bea78faf6685157fc39a71bde0c0d89bbb552f3fcdd28976ecf586ae6"
+      "safe_snapshot_sha256": "069968aec362207b790d5ba3bc4b2f45b59328c5f732a6e1619adf4d8184dfe0",
+      "sha256": "069968aec362207b790d5ba3bc4b2f45b59328c5f732a6e1619adf4d8184dfe0"
     },
     {
       "skill": "slopotron",
@@ -458,8 +458,8 @@
       "source": ".claude/skills/slopotron/references/structure.md",
       "public_commit": "c8efd0b7b56027631b797e8a7284014af677d3b2",
       "public_file_url": "https://github.com/ponomr/slopotron/blob/c8efd0b7b56027631b797e8a7284014af677d3b2/.claude/skills/slopotron/references/structure.md",
-      "safe_snapshot_sha256": "c96c668dd22f35d475e599020f02f20a68a4a8c649716c44cecf0160c4c2537a",
-      "sha256": "c96c668dd22f35d475e599020f02f20a68a4a8c649716c44cecf0160c4c2537a"
+      "safe_snapshot_sha256": "df32507dfbb83ab7ec906b7ba38294ad7f734bb6a478e481ffaa9512381f544c",
+      "sha256": "df32507dfbb83ab7ec906b7ba38294ad7f734bb6a478e481ffaa9512381f544c"
     },
     {
       "skill": "slopotron",
@@ -611,7 +611,7 @@
       "url": "https://github.com/ponomr/slopotron",
       "public_commit": "c8efd0b7b56027631b797e8a7284014af677d3b2",
       "archive": "slopotron.zip",
-      "sha256": "96d929215a5e03027ab64307a52b3b83be208c4c4fddd0ed4f1460efa890cd21"
+      "sha256": "ce3c37d65f3d46f171a681c38a6ce351042ff9f2e9db9450567f56e78865a764"
     },
     {
       "slug": "rozental",
