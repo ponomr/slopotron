@@ -72,6 +72,10 @@ def judge(job):
     target = Path(args.runs) / "judge" / f"{key[0]}.{key[1]}.{args.a}-{args.b}.{order}.json"
     if target.exists():
         return
+    if a["output"] == b["output"]:  # одинаковые правки не различить: считаем их отдельно и лимит не тратим
+        target.write_text(json.dumps(dict(id=key[0], rep=key[1], order=order, better="same", identical=True)),
+                          encoding="utf-8")
+        return
     # Кто стоит первым, решает зафиксированный случайный выбор; второй порядок всегда обратный.
     flip = random.Random(f"{key}{args.a}{args.b}").random() < 0.5
     flip = flip if order == 1 else not flip
@@ -112,12 +116,16 @@ def summary(args, a_runs, b_runs):
     for group in ("slop", "facts", "clean", "all"):
         keys = [k for k in a_runs if k in b_runs and group in (a_runs[k]["group"], "all")]
         picked = [v for v in votes if (v["id"], v["rep"]) in keys]
+        identical = {(v["id"], v["rep"]) for v in picked if v.get("identical")}
         better, table[group] = Counter(v["better"] for v in picked), {}
         for arm, runs in ((args.a, a_runs), (args.b, b_runs)):
             both = defaultdict(list)
             for vote in picked:
+                if vote.get("identical"):
+                    continue
                 both[vote["id"], vote["rep"]].append(vote[arm])
-            row = {"edits": len(keys), "preferred": better[arm], "same": better["same"], "votes": len(picked)}
+            row = {"edits": len(keys), "identical": len(identical), "preferred": better[arm],
+                   "same": better["same"], "votes": len(picked)}
             # Строгий счёт: дефект засчитан, если его отметили в обоих порядках; ready — если оба раза «готово».
             for field in ("meaning_errors", "voice_damage", "slop_left", "language_errors"):
                 row[field] = sum(all(v[field] for v in vs) for vs in both.values())

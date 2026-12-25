@@ -12,13 +12,22 @@ SRC = Path(sys.argv[1]) / "eval"
 # id, файл корпуса, что это за текст, выборка
 MODEL_TEXTS = [
     ("slop_ai_jobs", "modern/gpt56_tg_ai_jobs.txt", "пост для Telegram-канала", "dev"),
-    ("slop_marketplace", "modern/gpt56_vc_marketplace.txt", "статья для vc.ru", "holdout"),
-    ("slop_bakery", "modern/gpt56_product_bakery.txt", "текст «О нас» для сайта пекарни", "holdout"),
+    ("slop_marketplace", "modern/gpt56_vc_marketplace.txt", "статья для vc.ru", "dev"),
+    ("slop_bakery", "modern/gpt56_product_bakery.txt", "текст «О нас» для сайта пекарни", "dev"),
     ("slop_microservices", "modern/haiku_habr_microservices.txt", "статья для Хабра", "dev"),
     ("slop_ml", "raw/expert_claude_03.txt", "абзац экспертной статьи", "dev"),
-    ("slop_quarter", "raw/business_claude_05.txt", "письмо коллегам", "holdout"),
+    ("slop_quarter", "raw/business_claude_05.txt", "письмо коллегам", "dev"),
     ("slop_coffee", "modern/sonnet_tg_coffee.txt", "пост для Telegram-канала кофейни", "dev"),
-    ("slop_review", "modern/qwen25_review_reply.txt", "ответ магазина на отзыв клиента", "holdout"),
+    ("slop_review", "modern/qwen25_review_reply.txt", "ответ магазина на отзыв клиента", "dev"),
+    # Выбраны по именам файлов, до чтения: прежние отложенные тексты slop разобраны и ушли в dev.
+    ("slop_linkedin", "modern/haiku_linkedin_promo.txt", "пост для LinkedIn о повышении", "holdout"),
+    ("slop_mortgage", "modern/haiku_explain_mortgage.txt", "ответ на вопрос читателя об ипотеке", "holdout"),
+    ("slop_procrastination", "modern/sonnet_advice_procrastination.txt", "советы читателям", "holdout"),
+    ("slop_app", "modern/qwen25_product_app.txt", "описание приложения для App Store", "holdout"),
+    ("slop_delay", "modern/gemma3_email_delay.txt", "письмо клиенту о задержке поставки", "holdout"),
+    ("slop_essay", "modern/gpt56_school_essay.txt", "школьное сочинение", "holdout"),
+    ("slop_expert", "raw/expert_gpt_04.txt", "абзац экспертной статьи", "holdout"),
+    ("slop_marketing", "raw/marketing_gpt_01.txt", "рекламный текст", "holdout"),
 ]
 EDIT_CASES = [
     ("fact_offer", "offer_new", "анонс практикума для соцсетей", "facts", "dev"),
@@ -69,6 +78,13 @@ LIVE = [  # файл в папке --live, выборка
     ("live_097", "2023-02-16-97.md", "holdout"),
     ("live_126", "2023-04-17-126.md", "holdout"),
     ("live_132", "2023-06-19-132.md", "dev"),
+    # Живые посты, где markers.py находит больше всего совпадений: проверка на ложную тревогу.
+    ("live_120", "2023-03-27-120.md", "dev"),
+    ("live_005", "2022-12-05-5.md", "dev"),
+    ("live_143", "2023-07-06-143.md", "holdout"),
+    ("live_099", "2023-02-20-99.md", "holdout"),
+    ("live_085", "2023-02-01-85.md", "holdout"),
+    ("live_116", "2023-03-22-116.md", "holdout"),
 ]
 
 edits = json.loads((SRC / "local_edit_cases.json").read_text(encoding="utf-8"))
