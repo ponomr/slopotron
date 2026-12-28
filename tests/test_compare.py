@@ -42,6 +42,38 @@ class Compare(unittest.TestCase):
             with self.subTest(after=after):
                 self.assertIn(expected, compare(before, after))
 
+    def test_preserves_destination_and_scope(self):
+        examples = [
+            ("[Документ](https://site.ru/Offer?key=AbC).", "[Документ](https://site.ru/offer?key=abc).", "ссылка"),
+            ("[Документ](https://site.ru/v(1)).", "[Документ](https://site.ru/v(2)).", "ссылка"),
+            ("[Документ](https://site.ru/v/).", "[Документ](https://site.ru/v).", "ссылка"),
+            ("Доступ открыт, если есть код. Возврат возможен, если есть чек.",
+             "Доступ открыт. Возврат возможен, если есть чек.", "условие"),
+            ("Он ответил: «Нет!»", "Он ответил: «Да!»", "цитата"),
+        ]
+        for before, after, kind in examples:
+            with self.subTest(after=after):
+                self.assertIn(("пропало", kind), compare(before, after))
+
+    def test_split_instruction_must_keep_condition(self):
+        before = "Если договор продлён, сохраняйте карточку, а номер отправьте в офис."
+        after = "Если договор продлён, сохраняйте карточку. Номер отправьте в офис."
+        self.assertIn(("действие отделено", "условие"), compare(before, after))
+        safe = "Если договор продлён, номер отправьте в офис и сохраняйте карточку."
+        self.assertEqual(compare(before, safe), set())
+
+    def test_deadline_and_itemized_amount_hints(self):
+        examples = [
+            ("Заявки принимаем до среды включительно.", "Заявки принимаем до среды.", "граница срока"),
+            ("Ремонт стоит 48 000 ₽. Выезд оплачивается отдельно.",
+             "Ремонт стоит 48 000 ₽. Выезд входит в цену.", "состав суммы: отдельно"),
+            ("Обучение оплачивается отдельно. Доставка оплачивается отдельно.",
+             "Обучение и доставка входят в стоимость.", "состав суммы: входит"),
+        ]
+        for before, after, signal in examples:
+            with self.subTest(signal=signal):
+                self.assertIn(signal, {kind for _, kind in compare(before, after)})
+
     def test_leaves_faithful_edits_alone(self):
         examples = [
             ("Анна получила 30 рублей, Борис 50 рублей.", "Борис получил 50 рублей, Анна 30 рублей."),
@@ -49,7 +81,7 @@ class Compare(unittest.TestCase):
             ("Стоимость 7 900 рублей.", "Стоит 7900 руб."),
             ("Это может помочь. Вероятно, да.", "Возможно, поможет. Похоже, да."),
             ("Встреча с Мариной Левченко.", "Марина Левченко будет на встрече."),
-            ("Подробнее: https://www.site.ru/a/.", "Подробнее: site.ru/a"),
+            ("Подробнее: https://www.site.ru/a.", "Подробнее: site.ru/a"),
         ]
         for before, after in examples:
             with self.subTest(after=after):

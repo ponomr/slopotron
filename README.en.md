@@ -9,7 +9,13 @@
 
 **Built specifically for Russian.** Clears out the AI slop and clichés everyone is sick of.
 
-[How to install](#how-to-install) · [Example tasks](#example-tasks)
+[How to install](#how-to-install) · [Example tasks](#example-tasks) · [Research](#research)
+
+## Research
+
+**459 records of human-written posts** and **989 outputs from nine models** in the corpus study. A separate study covered **700 additional works**, including **571** in the Russian-language subset, and recorded **3,475 observations**.
+
+[How we studied AI slop in Russian (in Russian)](docs/RESEARCH.md)
 
 ## How it works
 
