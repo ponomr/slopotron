@@ -79,7 +79,7 @@ RULES = {
     "chat": (
         r"(?:^|(?<=[.!?…]\s))(?:"
         r"(?:конечно|разумеется|отлично)!\s+(?:вот|давай)|вот\s+(?:вариант|пример|текст|готов\w+)[^.\n]{0,60}:"
-        r"|вариант\s+\d+|возможные\s+дополнения"
+        r"|вариант[ \t]+\d+(?=[ \t]*[:.\-—]?[ \t]*$|[ \t]*:)|возможные\s+дополнения"
         r"|хотите,\s+(?:чтобы\s+)?я|если\s+(?:нужно|хотите|хочешь),?\s+(?:я\s+)?(?:могу|сделаю|подготовлю)"
         r"|могу\s+(?:сделать|подготовить|предложить|написать|адаптировать)|(?:скажи|скажите|дайте\s+знать),\s+(?:как|если)"
         r"|надеюсь,\s+это\s+(?:поможет|полезно)|этот\s+(?:ответ|текст|вариант)\s+(?:показывает|подойд[её]т)"
@@ -162,11 +162,11 @@ def prose_lines(text):
         yield number, mask_inline_code(line)
 
 
-def rhythm(text):
+def rhythm(lines):
     """Standard deviation of sentence length, in words, when the checklist calls it a signal."""
     lengths = []
     first = None
-    for number, line in prose_lines(text):
+    for number, line in lines:
         # Headings, list items and labels have their own length.
         if re.match(r"\s*(?:#|[-*•]\s|\d+[.)]|\*\*|\[|\|)", line):
             continue
@@ -184,7 +184,8 @@ def scan(text, text_type="general", post=False):
     lines = list(prose_lines(text))
     masked = mask_quotes("\n".join(line for _, line in lines))
     reference_labels = {m[1].casefold() for m in LINK_DEFINITION.finditer(masked)}
-    for (number, _), visible in zip(lines, masked.split("\n")):
+    visible_lines = [(number, visible) for (number, _), visible in zip(lines, masked.split("\n"))]
+    for number, visible in visible_lines:
         link_starts = {m.start() for m in INLINE_LINK_LABEL.finditer(visible)}
         phrase_spans = [m.span() for m in PATTERNS["phrase"].finditer(visible)]
         for kind, pattern in PATTERNS.items():
@@ -203,7 +204,7 @@ def scan(text, text_type="general", post=False):
                     continue
                 hits.append(dict(kind=kind, line=number, column=m.start() + 1, match=m[0]))
     if text_type != "interface":
-        hits.extend(rhythm(text))
+        hits.extend(rhythm(visible_lines))
     counts = Counter(h["kind"] for h in hits)
     minimum = {"however": 5, "connector": 3}
     return sorted(

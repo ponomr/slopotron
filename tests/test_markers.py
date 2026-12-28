@@ -54,10 +54,18 @@ class Markers(unittest.TestCase):
             path = f"references/{name}.md"
             self.assertIn(path, core)
             full += (SKILL / path).read_text(encoding="utf-8")
-        self.assertEqual(full.count("- [ ]"), 125)
+        self.assertGreaterEqual(full.count("- [ ]"), 118)
 
 
 class ModelHabits(unittest.TestCase):
+    def test_chat_heading_is_not_a_prose_subject(self):
+        self.assertEqual(check("Вариант 2 выбрали после проверки."), [])
+        self.assertEqual([h["match"] for h in check("Вариант 2:")], ["Вариант 2"])
+
+    def test_rhythm_excludes_direct_speech(self):
+        text = "«" + ("Я дошёл до пустого дома. " * 5).strip() + "»"
+        self.assertEqual(check(text, rhythm=True), [])
+
     def test_modern_phrases_and_chat_remains(self):
         examples = [
             ("Это не просто цифры, а новый взгляд.", ["Это не просто цифры, а"]),

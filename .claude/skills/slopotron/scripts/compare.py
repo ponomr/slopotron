@@ -7,8 +7,6 @@ Hints for review, not a verdict: meaning can change with an empty report.
 import argparse
 import json
 import re
-import sys
-from collections import Counter
 from pathlib import Path
 
 NUMBER = re.compile(
@@ -18,7 +16,12 @@ NUMBER = re.compile(
 UNITS = (("процентн", "п.п."), ("процент", "%"), ("₽", "руб"), ("миллион", "млн"), ("миллиард", "млрд"),
          ("день", "дн"), ("лет", "год"))
 MONTH = re.compile(r"\b(январ|феврал|март|апрел|ма[йяюе]\b|июн|июл|август|сентябр|октябр|ноябр|декабр)", re.I)
-LINK = re.compile(r"https?://[^\s)>\]»]+|[\w.+-]+@[\w-]+\.[\w.-]*\w|\b[a-z0-9-]+\.(?:ru|com|org|net|io|ai)\b(?:/[^\s)>\]»]*)?", re.I)
+# Common destinations, including a balanced parenthesized segment in a Markdown URL.
+URL_TAIL = r"(?:[^\s()<>\]»]|\([^\s()<>\]»]*\))*"
+LINK = re.compile(
+    rf"https?://{URL_TAIL}|[\w.+-]+@[\w-]+(?:\.[\w-]+)+"
+    rf"|\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:ru|com|org|net|io|ai)\b(?:[/?#]{URL_TAIL})?", re.I
+)
 QUOTE = re.compile(r"«([^«»\n]+)»|“([^“”\n]+)”|\"([^\"\n]+)\"")
 WORD = re.compile(r"[A-Za-zА-Яа-яЁё][\w-]*")
 SENTENCE_START = re.compile(r"(?:^|[.!?…:]\s+|\n)[^\w\n]*")
@@ -35,8 +38,15 @@ SIGNALS = {
     "источник": r"по (?:словам|данным|оценк\w+|мнению)|считают|считает|сообщил\w*",
     "обобщение": r"все|всех|всем|всегда|никогда|никто|кажд\w+|люб(?:ой|ая|ое|ые|ого|ую|ых)|гарантир\w+|единственн\w+|впервые|точно",
     "причина": r"поэтому|потому что|так как|из-за|благодаря|вызван\w*|объясня\w+|привел\w* к|привёл к|следовательно",
+    "граница срока": r"включительно",
+    "состав суммы: входит": r"включен[аоы]? в (?:стоимость|цену|сумму)|включён[аоы]? в (?:стоимость|цену|сумму)|вход(?:ит|ят) в (?:стоимость|цену|сумму)",
+    "состав суммы: отдельно": r"оплачива(?:ется|ются|йте) отдельно|(?:оплата|сч[её]т) отдельно|не вход(?:ит|ят) в (?:стоимость|цену|сумму)",
 }
 SIGNALS = {label: re.compile(rf"(?<!\w)(?:{rule})(?!\w)", re.I) for label, rule in SIGNALS.items()}
+COUNT_CHANGES = {
+    "отрицание", "возможность", "условие", "ограничение", "причина", "план",
+    "граница срока", "состав суммы: входит", "состав суммы: отдельно",
+}
 
 
 def number(match):
@@ -44,6 +54,18 @@ def number(match):
     unit = (match[1] or "").lower()
     unit = next((short for long, short in UNITS if unit.startswith(long)), unit[:3])
     return f"{value.replace('−', '-').replace('–', '-').replace(',', '.')} {unit}".strip()
+
+
+def link_key(value):
+    """Fold host casing only. Address paths, queries and fragments can be case-sensitive."""
+    value = value.rstrip(".,;")
+    if "@" in value and "://" not in value and "/" not in value:
+        mailbox, _, host = value.rpartition("@")
+        return f"{mailbox}@{host.lower()}"
+    value = re.sub(r"^https?://", "", value, flags=re.I)
+    host = re.match(r"[^/?#]*", value)[0]
+    suffix = value[len(host):]
+    return re.sub(r"^www\.", "", host.lower()) + ("" if suffix == "/" else suffix)
 
 
 def facts(text):
@@ -54,15 +76,15 @@ def facts(text):
         found.setdefault((kind, value), []).append(start)
 
     for m in LINK.finditer(text):
-        add("ссылка", re.sub(r"^https?://(?:www\.)?", "", m[0].lower()).rstrip("/.,"), m.start())
+        add("ссылка", link_key(m[0]), m.start())
     body = LINK.sub(lambda m: " " * len(m[0]), text)
     for m in NUMBER.finditer(body):
         add("число", number(m), m.start())
     for m in MONTH.finditer(body):
         add("месяц", m[1].lower()[:3].replace("мая", "май").replace("мае", "май").replace("маю", "май"), m.start())
-    for m in QUOTE.finditer(body):
-        quote = " ".join(re.findall(r"\w+", next(filter(None, m.groups())).lower().replace("ё", "е")))
-        if quote.count(" ") >= 2:  # shorter ones are usually titles
+    for m in QUOTE.finditer(text):
+        quote = " ".join(next(filter(None, m.groups())).split())
+        if quote:
             add("цитата", quote, m.start())
     starts = {m.end() for m in SENTENCE_START.finditer(body)}
     for m in WORD.finditer(body):
@@ -104,6 +126,34 @@ def swapped(before, after):
     return [(x, y) for i, x in enumerate(both) for y in both[i + 1:] if moved(x, y) and moved(y, x)]
 
 
+def detached_condition(before, after):
+    """Report a literal instruction split off from its condition. This is a narrow hint."""
+    def sentences(text):
+        return [s.strip() for s in re.split(r"(?<=[.!?…])\s+|\n+", text) if s.strip()]
+
+    def words(text):
+        return tuple(w.casefold().replace("ё", "е") for w in WORD.findall(text))
+
+    old = sentences(before)
+    old_standalone = {words(s) for s in old}
+    tails = {}
+    for value in old:
+        if not SIGNALS["условие"].search(value):
+            continue
+        parts = re.split(r",\s*(?:а|и)\s+|;\s*", value, flags=re.I)
+        if len(parts) < 2 or not SIGNALS["условие"].search(parts[0]):
+            continue
+        tail = words(parts[-1])
+        if len(tail) >= 3 and tail not in old_standalone:
+            tails[tail] = value
+
+    for value in sentences(after):
+        tail = words(value)
+        if tail in tails:
+            yield {"change": "действие отделено", "kind": "условие", "value": value,
+                   "count": 1, "where": [tails[tail], value]}
+
+
 def compare(before, after):
     old, new = facts(before), facts(after)
     words = {side: {w.lower().replace("ё", "е") for w in WORD.findall(text)}
@@ -114,8 +164,8 @@ def compare(before, after):
         for (kind, value), offsets in one.items():
             extra = len(offsets) - len(other.get((kind, value), []))
             if kind in SIGNALS:
-                # Negation and possibility are counted; for the rest only a class that vanished or appeared matters.
-                if extra <= 0 or (kind not in ("отрицание", "возможность") and other.get((kind, value))):
+                # Count high-risk signals, even if a different occurrence survives.
+                if extra <= 0 or (kind not in COUNT_CHANGES and other.get((kind, value))):
                     continue
             elif other.get((kind, value)):
                 continue
@@ -125,6 +175,7 @@ def compare(before, after):
             rows.append({"change": change, "kind": kind, "value": value, "count": max(extra, 1), "where": quotes[:3]})
     for x, y in swapped(before, after):
         rows.append({"change": "поменялись местами", "kind": "число", "value": f"{x} · {y}", "count": 1, "where": []})
+    rows.extend(detached_condition(before, after))
     return rows
 
 
